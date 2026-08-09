@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>機内ハック！渡航先マスター</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: #0f172a;
+      color: #ffffff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ヘッダー */
+    .app-header {
+      padding: 16px 24px;
+      background: rgba(15, 23, 42, 0.95);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(8px);
+    }
+
+    .app-title {
+      font-size: 1.2rem;
+      font-weight: bold;
+      letter-spacing: 1px;
+      color: #38bdf8;
+    }
+
+    /* メインヒーローエリア */
+    .destination-hero {
+      position: relative;
+      width: 100%;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px;
+      background-position: center;
+      background-size: cover;
+      background-repeat: no-repeat;
+      transition: background-image 0.5s ease-in-out;
+    }
+
+    .destination-hero::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.6) 0%, rgba(15, 23, 42, 0.9) 100%);
+      z-index: 1;
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 680px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* タイトルグループ */
+    .country-header {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+
+    .country-title {
+      font-size: 2.5rem;
+      font-weight: 800;
+      letter-spacing: 2px;
+    }
+
+    .country-code {
+      font-size: 1.4rem;
+      font-weight: 600;
+      margin-left: 8px;
+      color: #94a3b8;
+    }
+
+    .country-subtitle {
+      margin-top: 8px;
+      font-size: 1.1rem;
+      color: #cbd5e1;
+    }
+
+    /* セレクトボックスエリア */
+    .selector-card {
+      width: 100%;
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 16px;
+      padding: 20px 24px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+      margin-bottom: 24px;
+    }
+
+    .card-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #94a3b8;
+      margin-bottom: 10px;
+      letter-spacing: 1px;
+    }
+
+    .custom-select-wrapper {
+      position: relative;
+    }
+
+    .custom-select {
+      width: 100%;
+      padding: 12px 16px;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #ffffff;
+      background-color: rgba(15, 23, 42, 0.8);
+      border: 1px solid #38bdf8;
+      border-radius: 8px;
+      outline: none;
+      cursor: pointer;
+      appearance: none;
+      -webkit-appearance: none;
+    }
+
+    .custom-select-wrapper::after {
+      content: '∨';
+      position: absolute;
+      right: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #ffffff;
+      pointer-events: none;
+    }
+
+    /* 学習コンテンツ用カード */
+    .info-card {
+      width: 100%;
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 16px;
+      padding: 24px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+    }
+
+    /* タブ切り替えボタン */
+    .tab-buttons {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding-bottom: 12px;
+      overflow-x: auto; /* スマホで横スクロール可能に */
+    }
+
+    .tab-btn {
+      flex: 1;
+      min-width: 80px;
+      padding: 10px 6px;
+      background: rgba(15, 23, 42, 0.5);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      color: #94a3b8;
+      font-size: 0.85rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+
+    .tab-btn.active {
+      background: #38bdf8;
+      color: #0f172a;
+      border-color: #38bdf8;
+    }
+
+    .content-box h3 {
+      font-size: 1.2rem;
+      color: #38bdf8;
+      margin-bottom: 16px;
+    }
+
+    /* 通常箇条書きリスト */
+    .content-list {
+      list-style-type: none;
+    }
+
+    .content-list li {
+      position: relative;
+      padding-left: 20px;
+      margin-bottom: 12px;
+      line-height: 1.6;
+      color: #e2e8f0;
+      font-size: 0.95rem;
+    }
+
+    .content-list li::before {
+      content: "•";
+      position: absolute;
+      left: 0;
+      color: #38bdf8;
+      font-weight: bold;
+      font-size: 1.2rem;
+    }
+
+    /* 言語・フレーズ用グリッド表示 */
+    .phrase-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 12px;
+    }
+
+    .phrase-card {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      border-radius: 10px;
+      padding: 12px 16px;
+    }
+
+    .phrase-jp {
+      font-size: 0.85rem;
+      color: #94a3b8;
+      margin-bottom: 4px;
+    }
+
+    .phrase-original {
+      font-size: 1.1rem;
+      font-weight: bold;
+      color: #ffffff;
+    }
+
+    .phrase-reading {
+      font-size: 0.85rem;
+      color: #38bdf8;
+      margin-top: 2px;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="app-header">
+    <div class="app-title">✈️ 機内ハック！渡航先マスター</div>
+  </header>
+
+  <main class="destination-hero" id="hero-bg">
+    <div class="hero-content">
+      
+      <!-- タイトル情報 -->
+      <div class="country-header">
+        <h1 class="country-title"><span id="country-name">フランス</span><span class="country-code" id="country-code">FR</span></h1>
+        <p class="country-subtitle" id="country-subtitle">花の都パリ・カフェと芸術の香り</p>
+      </div>
+
+      <!-- 渡航先選択 -->
+      <div class="selector-card">
+        <div class="card-label">DESTINATION / 渡航先を選択</div>
+        <div class="custom-select-wrapper">
+          <select class="custom-select" id="country-select" onchange="changeCountry()">
+            <option value="france">フランス (パリ)</option>
+            <option value="usa">アメリカ (ニューヨーク)</option>
+            <option value="italy">イタリア (ローマ)</option>
+            <option value="thailand">タイ (バンコク)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 機内学習用コンテンツ -->
+      <div class="info-card">
+        <div class="tab-buttons">
+          <button class="tab-btn active" onclick="switchTab('language')">🗣️ 言語</button>
+          <button class="tab-btn" onclick="switchTab('history')">📜 歴史</button>
+          <button class="tab-btn" onclick="switchTab('manners')">🤝 マナー</button>
+          <button class="tab-btn" onclick="switchTab('trivia')">💡 豆知識</button>
+        </div>
+
+        <div class="content-box">
+          <h3 id="tab-title">使える基本フレーズ</h3>
+          <div id="tab-container">
+            <!-- JavaScriptで切り替わります -->
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    const countryData = {
+      france: {
+        name: "フランス",
+        code: "FR",
+        subtitle: "花の都パリ・カフェと芸術の香り",
+        bg: "https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=1200&q=80",
+        phrases: [
+          { jp: "こんにちは", original: "Bonjour", reading: "ボンジュール" },
+          { jp: "ありがとう", original: "Merci", reading: "メルシー" },
+          { jp: "すみません / お願いします", original: "S'il vous plaît", reading: "シル ヴ プレ" },
+          { jp: "さようなら", original: "Au revoir", reading: "オルヴォワール" },
+          { jp: "はい / いいえ", original: "Oui / Non", reading: "ウィ / ノン" },
+          { jp: "〜はどこですか？", original: "Où est ... ?", reading: "ウ エ ..." }
+        ],
+        history: [
+          "1789年のフランス革命により、絶対王政から近代民主主義の基礎が築かれました。",
+          "エッフェル塔は1889年のパリ万国博覧会のために建設され、当時は批判も多かったものの現在は象徴となっています。",
+          "ルーヴル美術館はもともと要塞・王宮として建てられた歴史を持ちます。"
+        ],
+        manners: [
+          "お店に入る時は必ず「Bonjour」、出る時は「Au revoir」と挨拶するのが基本です。",
+          "レストランで店員を呼ぶ際、手を大きく振ったり大声で呼ぶのは不作法。アイコンタクトで待ちます。",
+          "チップは義務ではありませんが、良いサービスを受けた際は小銭を少し残すのが親切です。"
+        ],
+        trivia: [
+          "フランスでは、バゲットの標準的な重量や価格が長年法律や慣習で保護されていました。",
+          "国内に存在する城の数は4万個以上と言われています。",
+          "クロワッサンは実はフランス発祥ではなく、オーストリアから伝わったとされています。"
+        ]
+      },
+      usa: {
+        name: "アメリカ",
+        code: "US",
+        subtitle: "自由とエンターテインメントの象徴",
+        bg: "https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?auto=format&fit=crop&w=1200&q=80",
+        phrases: [
+          { jp: "こんにちは", original: "Hello / Hi", reading: "ハロー / ハイ" },
+          { jp: "ありがとう", original: "Thank you", reading: "サンキュー" },
+          { jp: "すみません（呼びかけ）", original: "Excuse me", reading: "エクスキューズ ミー" },
+          { jp: "良い1日を！", original: "Have a nice day!", reading: "ハヴ ア ナイス デイ" },
+          { jp: "お会計をお願いします", original: "Check, please", reading: "チェック プリーズ" },
+          { jp: "〜はどこですか？", original: "Where is ... ?", reading: "ウェア イズ ..." }
+        ],
+        history: [
+          "1776年7月4日に独立宣言が採択され、13州からアメリカ合衆国がスタートしました。",
+          "19世紀後半のゴールドラッシュや産業革命を経て、世界経済の中心地へと発展しました。",
+          "自由の女神像は、アメリカ独立100周年を記念してフランスから贈られたものです。"
+        ],
+        manners: [
+          "レストランやタクシーではチップ（15%〜20%程度）が実質必須のマナーです。",
+          "知らない人でもエレベーターや街中で目が合ったら「Hi」とスマイルを返す文化があります。",
+          "公共の場や屋外での飲酒は法律で禁止されているエリアが多いので注意が必要です。"
+        ],
+        trivia: [
+          "アメリカには公式な「公用語」が連邦レベルで指定されていません（実質英語）。",
+          "自由の女神の足元には、奴隷制廃止と自由を意味する断ち切られた鎖があります。",
+          "全米で消費されるピザは1日あたり約100エーカー（東京ドーム約8個分）と言われています。"
+        ]
+      },
+      italy: {
+        name: "イタリア",
+        code: "IT",
+        subtitle: "古代ローマの遺産と食文化の国",
+        bg: "https://images.unsplash.com/photo-1552832230-c0197dd311b5?auto=format&fit=crop&w=1200&q=80",
+        phrases: [
+          { jp: "やあ！ / バイバイ", original: "Ciao!", reading: "チャオ" },
+          { jp: "こんにちは（丁寧）", original: "Buongiorno", reading: "ボンジョルノ" },
+          { jp: "ありがとう", original: "Grazie", reading: "グラツィエ" },
+          { jp: "お願いします", original: "Per favore", reading: "ペル ファヴォーレ" },
+          { jp: "美味しい！", original: "Buono!", reading: "ブオーノ" },
+          { jp: "いくらですか？", original: "Quanto costa?", reading: "クアント コスタ" }
+        ],
+        history: [
+          "古代ローマ帝国の中心地であり、ヨーロッパの建築・法制度・文化に多大な影響を与えました。",
+          "14世紀〜16世紀にはフィレンツェを中心にルネサンス文化が花開きました。",
+          "現在のイタリアとして統一されたのは1861年と、比較的新しい国家です。"
+        ],
+        manners: [
+          "カプチーノは朝飲むものであり、午後に注文すると驚かれることがあります。",
+          "教会に入る際は、肩や膝が隠れる服装をするのがルールです。",
+          "パスタを食べる時にスプーンを使うのは子ども扱いとされることが多く、フォークのみで食べるのが一般的です。"
+        ],
+        trivia: [
+          "イタリア国内には、バチカン市国とサンマリノという2つの独立国が存在します。",
+          "世界遺産の保有数が世界最多の国のひとつです。",
+          "エスプレッソの「1杯の価格」は、カフェの立って飲むカウンター席だと法律等で低く抑えられています。"
+        ]
+      },
+      thailand: {
+        name: "タイ",
+        code: "TH",
+        subtitle: "微笑みの国と伝統ある寺院文化",
+        bg: "https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=1200&q=80",
+        phrases: [
+          { jp: "こんにちは", original: "สวัสดี", reading: "サワディー（クラップ/カー）" },
+          { jp: "ありがとう", original: "ขอบคุณ", reading: "コープクン（クラップ/カー）" },
+          { jp: "ごめんなさい / すみません", original: "ขอโทษ", reading: "コートート（クラップ/カー）" },
+          { jp: "辛くしないでください", original: "ไม่เผ็ด", reading: "マイ ペッ" },
+          { jp: "いくらですか？", original: "เท่าไหร่?", reading: "タオライ？" },
+          { jp: "※語尾: 男性はクラップ / 女性はカーを付けます", original: "-", reading: "-" }
+        ],
+        history: [
+          "東南アジアで唯一、欧米列強の植民地にならず独立を維持し続けた歴史を持ちます。",
+          "スコータイ王国、アユタヤ王国を経て現在のチャクリー王朝（バンコク）に至ります。",
+          "仏教が深く根付いており、男子は一生に一度出家する伝統があります。"
+        ],
+        manners: [
+          "人の頭は精霊が宿る高い場所とされるため、子どもの頭でも絶対に触ってはいけません。",
+          "足の裏を人や仏像に向けるのは非常に失礼な行為とされます。",
+          "王室への敬意が非常に重視されており、王室批判は厳しい法律で禁止されています。"
+        ],
+        trivia: [
+          "首都バンコクの正式名称は168文字もあり、世界一長い都市名としてギネスに登録されています。",
+          "タイの挨拶「ワイ」（手を合わせる動作）は、相手の年齢や立場によって手の高さが変わります。",
+          "曜日ごとに「自分のラッキーカラー」が決まっている文化があります。"
+        ]
+      }
+    };
+
+    let currentCountry = 'france';
+    let currentTab = 'language';
+
+    window.onload = () => {
+      updateDisplay();
+    };
+
+    function changeCountry() {
+      currentCountry = document.getElementById('country-select').value;
+      updateDisplay();
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      
+      const buttons = document.querySelectorAll('.tab-btn');
+      buttons.forEach(btn => btn.classList.remove('active'));
+      event.target.classList.add('active');
+
+      updateTabContent();
+    }
+
+    function updateDisplay() {
+      const data = countryData[currentCountry];
+      
+      document.getElementById('country-name').textContent = data.name;
+      document.getElementById('country-code').textContent = data.code;
+      document.getElementById('country-subtitle').textContent = data.subtitle;
+      document.getElementById('hero-bg').style.backgroundImage = `url('${data.bg}')`;
+
+      updateTabContent();
+    }
+
+    function updateTabContent() {
+      const data = countryData[currentCountry];
+      const container = document.getElementById('tab-container');
+      const tabTitle = document.getElementById('tab-title');
+
+      const titleMap = {
+        language: "🗣️ 現地で使える基本フレーズ",
+        history: "📜 歴史と成り立ち",
+        manners: "🤝 知っておくべきマナー",
+        trivia: "💡 面白い豆知識"
+      };
+
+      tabTitle.textContent = titleMap[currentTab];
+      container.innerHTML = '';
+
+      if (currentTab === 'language') {
+        // 言語用カード表示
+        const grid = document.createElement('div');
+        grid.className = 'phrase-grid';
+
+        data.phrases.forEach(p => {
+          if (p.original === '-') return;
+          const card = document.createElement('div');
+          card.className = 'phrase-card';
+          card.innerHTML = `
+            <div class="phrase-jp">${p.jp}</div>
+            <div class="phrase-original">${p.original}</div>
+            <div class="phrase-reading">${p.reading}</div>
+          `;
+          grid.appendChild(card);
+        });
+
+        container.appendChild(grid);
+      } else {
+        // 通常の箇条書き表示
+        const ul = document.createElement('ul');
+        ul.className = 'content-list';
+
+        data[currentTab].forEach(item => {
+          const li = document.createElement('li');
+          li.textContent = item;
+          ul.appendChild(li);
+        });
+
+        container.appendChild(ul);
+      }
+    }
+  </script>
+</body>
+</html>
